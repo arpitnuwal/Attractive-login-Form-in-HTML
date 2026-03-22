@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ASTRA — Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700;900&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --void:    #020409;
+  --deep:    #05080F;
+  --aurora1: #00FFD1;
+  --aurora2: #7B4FFF;
+  --aurora3: #FF4FD8;
+  --aurora4: #4FC3FF;
+  --star:    #E8F0FF;
+  --dim:     rgba(232,240,255,0.4);
+  --dimmer:  rgba(232,240,255,0.18);
+  --border:  rgba(123,79,255,0.25);
+  --glass:   rgba(8,12,28,0.65);
+}
+
+html, body { min-height: 100vh; overflow-x: hidden; background: var(--void); font-family: 'Outfit', sans-serif; }
+
+/* ── Star field canvas ── */
+#stars { position: fixed; inset: 0; z-index: 0; }
+
+/* ── Aurora layers ── */
+.aurora { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.a-layer {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  mix-blend-mode: screen;
+  animation: auroraShift ease-in-out infinite alternate;
+}
+.a1 { width: 800px; height: 400px; top: -100px; left: -150px; background: radial-gradient(ellipse, rgba(0,255,209,0.22) 0%, transparent 70%); animation-duration: 18s; }
+.a2 { width: 700px; height: 500px; top: 10%; right: -200px; background: radial-gradient(ellipse, rgba(123,79,255,0.28) 0%, transparent 65%); animation-duration: 14s; animation-delay: -5s; }
+.a3 { width: 600px; height: 350px; bottom: -80px; left: 20%; background: radial-gradient(ellipse, rgba(255,79,216,0.2) 0%, transparent 65%); animation-duration: 20s; animation-delay: -9s; }
+.a4 { width: 500px; height: 300px; bottom: 15%; right: 10%; background: radial-gradient(ellipse, rgba(79,195,255,0.18) 0%, transparent 70%); animation-duration: 16s; animation-delay: -7s; }
+@keyframes auroraShift { from { transform: translate(0,0) scale(1) rotate(0deg); } to { transform: translate(40px,25px) scale(1.12) rotate(8deg); } }
+
+/* ── Nebula ring (decorative) ── */
+.nebula-ring {
+  position: fixed; z-index: 1; pointer-events: none;
+  width: 700px; height: 700px;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(0,255,209,0.04), rgba(123,79,255,0.06), rgba(255,79,216,0.04), rgba(79,195,255,0.05), rgba(0,255,209,0.04));
+  animation: nebulaRotate 60s linear infinite;
+  filter: blur(2px);
+}
+.nebula-ring::before {
+  content: ''; position: absolute; inset: 20px; border-radius: 50%;
+  border: 1px solid rgba(123,79,255,0.1);
+}
+.nebula-ring::after {
+  content: ''; position: absolute; inset: 60px; border-radius: 50%;
+  border: 1px solid rgba(0,255,209,0.08);
+}
+@keyframes nebulaRotate { to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+/* ── Page ── */
+.page {
+  position: relative; z-index: 2;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 24px;
+}
+
+/* ── Orbital ring around card ── */
+.orbital-wrap {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  animation: cardEntrance 0.9s cubic-bezier(0.16,1,0.3,1) both;
+}
+@keyframes cardEntrance {
+  from { opacity: 0; transform: scale(0.8) translateY(40px); filter: blur(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+}
+.orbit-svg {
+  position: absolute; inset: -40px;
+  animation: orbitSpin 20s linear infinite;
+  pointer-events: none;
+}
+@keyframes orbitSpin { to { transform: rotate(360deg); } }
+
+/* ── Card ── */
+.card {
+  width: 100%; max-width: 420px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 44px 40px 40px;
+  backdrop-filter: blur(40px) saturate(150%);
+  -webkit-backdrop-filter: blur(40px) saturate(150%);
+  box-shadow:
+    0 0 0 1px rgba(123,79,255,0.1) inset,
+    0 0 0 2px rgba(0,255,209,0.04) inset,
+    0 40px 100px rgba(0,0,0,0.8),
+    0 0 80px rgba(123,79,255,0.1);
+  position: relative; z-index: 1;
+  overflow: hidden;
+}
+/* Inner top shimmer */
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,209,0.6), rgba(123,79,255,0.6), rgba(255,79,216,0.4), transparent);
+  box-shadow: 0 0 20px rgba(0,255,209,0.4);
+}
+
+/* ── Logo ── */
+.logo-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 36px;
+  animation: fadeUp 0.5s 0.1s both;
+}
+.logo-mark {
+  display: flex; align-items: center; gap: 11px;
+}
+.logo-hex {
+  width: 44px; height: 44px; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-hex svg { width: 44px; height: 44px; position: absolute; }
+.logo-hex .inner-icon {
+  position: relative; z-index: 1;
+  width: 20px; height: 20px; fill: var(--aurora1);
+  filter: drop-shadow(0 0 6px var(--aurora1));
+}
+.logo-name {
+  font-family: 'Syncopate', sans-serif;
+  font-size: 18px; font-weight: 700;
+  letter-spacing: 4px; color: var(--star);
+  text-shadow: 0 0 20px rgba(0,255,209,0.3);
+}
+
+/* Orbit indicator */
+.orbit-badge {
+  display: flex; align-items: center; gap: 7px;
+  background: rgba(0,255,209,0.06);
+  border: 1px solid rgba(0,255,209,0.18);
+  border-radius: 100px; padding: 5px 12px;
+  font-family: 'Syncopate', sans-serif;
+  font-size: 8px; letter-spacing: 2px; color: var(--aurora1);
+}
+.orbit-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--aurora1);
+  box-shadow: 0 0 8px var(--aurora1);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+/* ── Heading ── */
+.heading { margin-bottom: 28px; animation: fadeUp 0.5s 0.15s both; }
+.heading h1 {
+  font-size: 26px; font-weight: 700; color: var(--star);
+  line-height: 1.2; margin-bottom: 6px; letter-spacing: -0.3px;
+}
+.heading h1 em { font-style: normal; background: linear-gradient(90deg, var(--aurora1), var(--aurora2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.heading p { font-size: 14px; color: var(--dimmer); font-weight: 300; line-height: 1.6; }
+
+/* ── Alert ── */
+.alert {
+  display: none; align-items: center; gap: 10px;
+  padding: 12px 15px; border-radius: 12px;
+  font-size: 13px; font-weight: 400; letter-spacing: 0.2px;
+  margin-bottom: 20px;
+  backdrop-filter: blur(10px);
+}
+.alert.error   { background: rgba(255,79,216,0.08); border: 1px solid rgba(255,79,216,0.25); color: var(--aurora3); }
+.alert.success { background: rgba(0,255,209,0.07); border: 1px solid rgba(0,255,209,0.25); color: var(--aurora1); }
+.alert.show    { display: flex; }
+.alert svg     { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* ── Field ── */
+.field { margin-bottom: 16px; animation: fadeUp 0.5s both; }
+.field:nth-of-type(1){ animation-delay: 0.22s; }
+.field:nth-of-type(2){ animation-delay: 0.29s; }
+
+@keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+
+.field label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 500; letter-spacing: 2.5px;
+  color: var(--dimmer); text-transform: uppercase; margin-bottom: 9px;
+}
+.label-star { font-size: 8px; color: var(--aurora1); opacity: 0.7; }
+
+/* Aurora input */
+.input-shell {
+  position: relative; display: flex; align-items: center;
+  background: rgba(8,12,28,0.5);
+  border: 1px solid rgba(123,79,255,0.2);
+  border-radius: 13px;
+  transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+  overflow: hidden;
+}
+/* Shimmer line at top of input */
+.input-shell::before {
+  content: '';
+  position: absolute; top: 0; left: 20%; right: 20%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(123,79,255,0.4), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.input-shell:focus-within {
+  border-color: rgba(0,255,209,0.45);
+  background: rgba(0,255,209,0.03);
+  box-shadow: 0 0 0 3px rgba(0,255,209,0.08), 0 0 30px rgba(0,255,209,0.06);
+}
+.input-shell:focus-within::before { opacity: 1; }
+
+.input-shell .ico {
+  position: absolute; left: 14px; pointer-events: none;
+  color: rgba(123,79,255,0.5); display: flex;
+  transition: color 0.3s;
+}
+.input-shell .ico svg { width: 16px; height: 16px; }
+.input-shell:focus-within .ico { color: var(--aurora1); }
+
+.input-shell input {
+  width: 100%; padding: 14px 44px;
+  background: transparent; border: none; outline: none;
+  color: var(--star); font-size: 14.5px;
+  font-family: 'Outfit', sans-serif; font-weight: 400;
+  caret-color: var(--aurora1);
+  -webkit-appearance: none;
+}
+.input-shell input::placeholder { color: rgba(232,240,255,0.18); font-size: 14px; }
+
+.eye-btn {
+  position: absolute; right: 12px;
+  background: none; border: none; cursor: pointer;
+  color: rgba(123,79,255,0.4); display: flex; padding: 5px;
+  border-radius: 8px; transition: color 0.2s;
+}
+.eye-btn:hover { color: var(--aurora1); }
+.eye-btn svg { width: 15px; height: 15px; }
+
+/* Error */
+.field.err .input-shell { border-color: rgba(255,79,216,0.5); box-shadow: 0 0 0 3px rgba(255,79,216,0.08); }
+.field.err .ico { color: var(--aurora3) !important; }
+.field-msg { font-size: 12px; color: var(--aurora3); margin-top: 7px; padding-left: 2px; display: none; font-weight: 300; letter-spacing: 0.3px; }
+.field.err .field-msg { display: block; }
+
+/* ── Row ── */
+.row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 4px 0 24px; animation: fadeUp 0.5s 0.35s both;
+}
+.cb-wrap {
+  display: flex; align-items: center; gap: 9px;
+  cursor: pointer; user-select: none;
+  font-size: 13px; font-weight: 400; color: var(--dimmer); letter-spacing: 0.2px;
+}
+.cb-wrap input { display: none; }
+.cb-box {
+  width: 18px; height: 18px; border-radius: 6px;
+  border: 1px solid rgba(123,79,255,0.3);
+  background: rgba(8,12,28,0.5);
+  display: grid; place-items: center;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; flex-shrink: 0;
+}
+.cb-box svg { width: 10px; height: 10px; stroke: var(--void); opacity: 0; transition: opacity 0.15s; }
+.cb-wrap input:checked ~ .cb-box { background: var(--aurora1); border-color: var(--aurora1); box-shadow: 0 0 12px rgba(0,255,209,0.4); }
+.cb-wrap input:checked ~ .cb-box svg { opacity: 1; }
+.forgot-link {
+  font-size: 13px; font-weight: 400; color: var(--aurora2);
+  text-decoration: none; transition: color 0.2s; letter-spacing: 0.2px;
+  opacity: 0.85;
+}
+.forgot-link:hover { color: var(--aurora1); opacity: 1; }
+
+/* ── Submit ── */
+.btn-submit {
+  width: 100%; padding: 15px;
+  background: linear-gradient(135deg, rgba(123,79,255,0.9) 0%, rgba(0,200,165,0.8) 100%);
+  border: 1px solid rgba(0,255,209,0.3);
+  border-radius: 14px; color: #fff;
+  font-family: 'Syncopate', sans-serif;
+  font-size: 12px; font-weight: 700; letter-spacing: 4px;
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: box-shadow 0.25s, transform 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  box-shadow: 0 0 40px rgba(0,255,209,0.2), 0 8px 30px rgba(123,79,255,0.35);
+  animation: fadeUp 0.5s 0.4s both;
+}
+/* Sweeping comet shine */
+.btn-submit::before {
+  content: '';
+  position: absolute; top: 0; left: -120%; width: 80%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transform: skewX(-20deg);
+  transition: none;
+}
+.btn-submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 60px rgba(0,255,209,0.3), 0 12px 40px rgba(123,79,255,0.5);
+}
+.btn-submit:hover::before { animation: comet 0.7s ease forwards; }
+@keyframes comet { to { left: 160%; } }
+
+.spinner {
+  display: none; width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.25);
+  border-top-color: #fff; border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-submit.loading .btn-text { opacity: 0.6; }
+.btn-submit.loading .spinner  { display: block; }
+
+/* ── Divider ── */
+.divider {
+  display: flex; align-items: center; gap: 14px; margin: 24px 0;
+  animation: fadeUp 0.5s 0.45s both;
+}
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: rgba(123,79,255,0.2); }
+.divider span { font-size: 11px; font-weight: 300; color: var(--dimmer); white-space: nowrap; letter-spacing: 1px; }
+
+/* ── Social ── */
+.socials { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; animation: fadeUp 0.5s 0.5s both; }
+.soc-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px;
+  background: rgba(8,12,28,0.5);
+  border: 1px solid rgba(123,79,255,0.18);
+  border-radius: 12px; color: var(--star);
+  font-size: 13px; font-weight: 400; font-family: 'Outfit', sans-serif;
+  cursor: pointer; text-decoration: none;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+  backdrop-filter: blur(10px);
+}
+.soc-btn:hover { border-color: rgba(0,255,209,0.3); background: rgba(0,255,209,0.04); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,255,209,0.1); }
+.soc-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+/* ── Footer ── */
+.footer-row { text-align: center; margin-top: 24px; font-size: 13.5px; color: var(--dimmer); font-weight: 300; animation: fadeUp 0.5s 0.55s both; }
+.footer-row a { color: var(--aurora1); text-decoration: none; font-weight: 500; transition: opacity 0.2s; }
+.footer-row a:hover { opacity: 0.7; }
+
+/* ── Coordinate display ── */
+.coords {
+  margin-top: 32px; text-align: center;
+  font-family: 'Syncopate', sans-serif;
+  font-size: 8px; letter-spacing: 3px; color: var(--dimmer);
+  opacity: 0.5;
+  animation: fadeUp 0.5s 0.6s both;
+}
+
+/* ── Responsive ── */
+@media (max-width: 500px) {
+  .card { padding: 36px 24px 32px; border-radius: 22px; }
+  .socials { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Star field -->
+<canvas id="stars"></canvas>
+
+<!-- Aurora -->
+<div class="aurora">
+  <div class="a-layer a1"></div>
+  <div class="a-layer a2"></div>
+  <div class="a-layer a3"></div>
+  <div class="a-layer a4"></div>
+</div>
+
+<!-- Nebula ring -->
+<div class="nebula-ring"></div>
+
+<div class="page">
+  <div class="orbital-wrap">
+
+    <!-- Orbiting dots SVG -->
+    <svg class="orbit-svg" viewBox="0 0 560 560" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="280" cy="280" rx="270" ry="270" stroke="rgba(123,79,255,0.08)" stroke-width="1"/>
+      <ellipse cx="280" cy="280" rx="270" ry="270" stroke="rgba(0,255,209,0.04)" stroke-width="1" stroke-dasharray="4 8"/>
+      <!-- orbit dots -->
+      <circle cx="550" cy="280" r="4" fill="rgba(0,255,209,0.7)" filter="url(#glow1)"/>
+      <circle cx="10"  cy="280" r="3" fill="rgba(123,79,255,0.6)" filter="url(#glow2)"/>
+      <circle cx="280" cy="10"  r="3" fill="rgba(255,79,216,0.5)" filter="url(#glow3)"/>
+      <circle cx="280" cy="550" r="2.5" fill="rgba(79,195,255,0.5)"/>
+      <defs>
+        <filter id="glow1" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow2" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow3" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+    </svg>
+
+    <!-- Card -->
+    <div class="card">
+
+      <!-- Logo row -->
+      <div class="logo-row">
+        <div class="logo-mark">
+          <div class="logo-hex">
+            <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22 2 L40 12 L40 32 L22 42 L4 32 L4 12 Z" stroke="rgba(123,79,255,0.5)" stroke-width="1" fill="rgba(123,79,255,0.06)"/>
+              <path d="M22 7 L36 14.5 L36 29.5 L22 37 L8 29.5 L8 14.5 Z" stroke="rgba(0,255,209,0.25)" stroke-width="0.5" fill="none"/>
+            </svg>
+            <svg class="inner-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L9.5 9.5H2L8 14l-2.5 7.5L12 17l6.5 4.5L16 14l6-4.5H13.5L12 2z"/>
+            </svg>
+          </div>
+          <div class="logo-name">ASTRA</div>
+        </div>
+        <div class="orbit-badge"><span class="orbit-dot"></span>LIVE</div>
+      </div>
+
+      <!-- Heading -->
+      <div class="heading">
+        <h1>Enter the <em>portal</em></h1>
+        <p>Authenticate to access your constellation dashboard and mission control.</p>
+      </div>
+
+      <!-- Alerts -->
+      <div class="alert error" id="aErr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        <span id="aMsg">Signal lost — invalid credentials detected</span>
+      </div>
+      <div class="alert success" id="aOk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+        <span>Signal locked — initiating launch sequence…</span>
+      </div>
+
+      <form id="form" novalidate>
+
+        <div class="field" id="fEmail">
+          <label><span class="label-star">✦</span> Transmission ID</label>
+          <div class="input-shell">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,5 12,13 22,5"/></svg></span>
+            <input type="email" id="email" placeholder="signal@astra.space" autocomplete="email"/>
+          </div>
+          <div class="field-msg">⚠ Invalid transmission format</div>
+        </div>
+
+        <div class="field" id="fPass">
+          <label><span class="label-star">✦</span> Access Cipher</label>
+          <div class="input-shell">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
+            <input type="password" id="password" placeholder="••••••••••••" autocomplete="current-password"/>
+            <button type="button" class="eye-btn" id="eyeBtn">
+              <svg id="eyeIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="field-msg">⚠ Cipher too short — min 6 chars</div>
+        </div>
+
+        <div class="row">
+          <label class="cb-wrap">
+            <input type="checkbox" id="keep"/>
+            <span class="cb-box"><svg viewBox="0 0 12 12" fill="none" stroke-width="2.5"><polyline points="2 6 5 9 10 3"/></svg></span>
+            Maintain link
+          </label>
+          <a href="#" class="forgot-link" onclick="return false">Recover cipher →</a>
+        </div>
+
+        <button type="submit" class="btn-submit" id="btn">
+          <div class="spinner" id="spin"></div>
+          <span class="btn-text" id="btnTxt">LAUNCH PORTAL</span>
+        </button>
+
+      </form>
+
+      <div class="divider"><span>or dock via</span></div>
+
+      <div class="socials">
+        <a class="soc-btn" href="#" onclick="return false">
+          <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Google
+        </a>
+        <a class="soc-btn" href="#" onclick="return false">
+          <svg viewBox="0 0 24 24"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047v-2.66c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971h-1.514c-1.491 0-1.956.932-1.956 1.888v2.261h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" fill="#1877F2"/></svg>
+          Facebook
+        </a>
+      </div>
+
+      <div class="footer-row">
+        No account? <a href="#" onclick="return false">Request clearance →</a>
+      </div>
+
+      <div class="coords" id="coords">RA 12h 30m · DEC +41° 16'</div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Star field ── */
+(function(){
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let W, H, stars = [], shooting = [];
+
+  function resize(){ W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+
+  function mkStar(){
+    return {
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.4+0.2,
+      a: Math.random()*0.8+0.1,
+      speed: Math.random()*0.3+0.05,
+      phase: Math.random()*Math.PI*2,
+      color: ['#E8F0FF','#C8D8FF','#A0BFFF','#80FFE8'][Math.floor(Math.random()*4)]
+    };
+  }
+
+  function mkShoot(){
+    return {
+      x: Math.random()*W*0.7, y: Math.random()*H*0.4,
+      len: Math.random()*200+120,
+      speed: Math.random()*12+8,
+      angle: Math.PI/5 + Math.random()*0.3,
+      alpha: 1, active: true
+    };
+  }
+
+  function init(){
+    stars = Array.from({length: 280}, mkStar);
+  }
+
+  let t = 0;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    /* stars */
+    stars.forEach(s => {
+      const twinkle = s.a * (0.5 + 0.5*Math.sin(t*s.speed + s.phase));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = twinkle;
+      ctx.fill();
+    });
+
+    /* shooting stars */
+    shooting = shooting.filter(s => s.active);
+    shooting.forEach(s => {
+      ctx.globalAlpha = s.alpha;
+      const grd = ctx.createLinearGradient(s.x, s.y, s.x - Math.cos(s.angle)*s.len, s.y - Math.sin(s.angle)*s.len);
+      grd.addColorStop(0, 'rgba(0,255,209,0.9)');
+      grd.addColorStop(0.3, 'rgba(123,79,255,0.5)');
+      grd.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - Math.cos(s.angle)*s.len, s.y - Math.sin(s.angle)*s.len);
+      ctx.strokeStyle = grd;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      s.x += Math.cos(s.angle)*s.speed;
+      s.y += Math.sin(s.angle)*s.speed;
+      s.alpha -= 0.016;
+      if(s.alpha <= 0) s.active = false;
+    });
+
+    ctx.globalAlpha = 1;
+    t += 0.012;
+    requestAnimationFrame(draw);
+  }
+
+  /* random shooting stars */
+  setInterval(() => { if(Math.random() < 0.6) shooting.push(mkShoot()); }, 2800);
+
+  window.addEventListener('resize', () => { resize(); init(); });
+  resize(); init(); draw();
+})();
+
+/* ── Live coordinates ── */
+function updateCoords(){
+  const now = new Date();
+  const ra  = `${now.getUTCHours().toString().padStart(2,'0')}h ${now.getUTCMinutes().toString().padStart(2,'0')}m`;
+  const dec = `+${(41 + now.getUTCSeconds()/100).toFixed(2)}°`;
+  document.getElementById('coords').textContent = `RA ${ra} · DEC ${dec} · UTC ${now.toISOString().slice(11,19)}`;
+}
+setInterval(updateCoords, 1000); updateCoords();
+
+/* ── Password toggle ── */
+const passEl  = document.getElementById('password');
+const eyeBtn  = document.getElementById('eyeBtn');
+const eyeIco  = document.getElementById('eyeIco');
+const openEye = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+const shutEye = `<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+eyeBtn.addEventListener('click', () => {
+  const show = passEl.type === 'password';
+  passEl.type = show ? 'text' : 'password';
+  eyeIco.innerHTML = show ? shutEye : openEye;
+});
+
+/* ── Validation ── */
+const emailEl = document.getElementById('email');
+const fEmail  = document.getElementById('fEmail');
+const fPass   = document.getElementById('fPass');
+const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const isPass  = v => v.length >= 6;
+const mark    = (el, bad) => el.classList.toggle('err', bad);
+emailEl.addEventListener('blur', () => mark(fEmail, !isEmail(emailEl.value)));
+passEl.addEventListener('blur',  () => mark(fPass,  !isPass(passEl.value)));
+
+/* ── Submit ── */
+const btn    = document.getElementById('btn');
+const btnTxt = document.getElementById('btnTxt');
+const spin   = document.getElementById('spin');
+const aErr   = document.getElementById('aErr');
+const aOk    = document.getElementById('aOk');
+const aMsg   = document.getElementById('aMsg');
+
+function flash(t){ aErr.classList.remove('show'); aOk.classList.remove('show'); if(t==='e') aErr.classList.add('show'); if(t==='s') aOk.classList.add('show'); }
+
+const seq = ['ALIGNING…','HANDSHAKE…','ENCRYPTING…','LOCKED ✦'];
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const eOk = isEmail(emailEl.value), pOk = isPass(passEl.value);
+  mark(fEmail, !eOk); mark(fPass, !pOk);
+  if(!eOk||!pOk){ aMsg.textContent='Signal lost — fix fields above'; flash('e'); return; }
+
+  btn.classList.add('loading'); btn.disabled = true; flash(null);
+  let i = 0;
+  btnTxt.textContent = seq[0];
+  const iv = setInterval(() => { if(++i < seq.length) btnTxt.textContent = seq[i]; }, 500);
+
+  setTimeout(() => {
+    clearInterval(iv);
+    btn.classList.remove('loading'); btn.disabled = false;
+    btnTxt.textContent = 'LAUNCH PORTAL'; flash('s');
+  }, 2400);
+});
+</script>
+</body>
+</html>

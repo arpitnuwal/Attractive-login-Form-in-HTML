@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ACCESS — CIPHER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #030508;
+  --panel:   #080C12;
+  --neon:    #00FFB2;
+  --neon2:   #FF2D78;
+  --neon3:   #4D9FFF;
+  --dim:     rgba(0,255,178,0.12);
+  --dimR:    rgba(255,45,120,0.12);
+  --text:    #C8D8E8;
+  --muted:   #3A5068;
+  --border:  rgba(0,255,178,0.15);
+  --glow:    0 0 20px rgba(0,255,178,0.35), 0 0 60px rgba(0,255,178,0.12);
+  --glowR:   0 0 20px rgba(255,45,120,0.35), 0 0 60px rgba(255,45,120,0.12);
+}
+
+html, body {
+  min-height: 100vh;
+  background: var(--bg);
+  font-family: 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ── Scanline overlay ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 999; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+}
+
+/* ── Grid background ── */
+.grid-bg {
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,255,178,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,178,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 100%);
+}
+
+/* Corner glow blobs */
+.blob {
+  position: fixed; border-radius: 50%; filter: blur(100px);
+  pointer-events: none; z-index: 0;
+}
+.blob-1 { width: 500px; height: 500px; top: -150px; left: -100px; background: rgba(0,255,178,0.06); }
+.blob-2 { width: 400px; height: 400px; bottom: -100px; right: -80px; background: rgba(255,45,120,0.07); }
+.blob-3 { width: 300px; height: 300px; top: 40%; right: 20%; background: rgba(77,159,255,0.05); }
+
+/* ── Page ── */
+.page {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+
+/* ── Card ── */
+.card {
+  width: 100%; max-width: 460px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  position: relative;
+  animation: cardIn 0.7s cubic-bezier(0.16,1,0.3,1) both;
+  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: scale(0.94) translateY(30px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Corner cuts */
+.card::before, .card::after {
+  content: '';
+  position: absolute;
+  width: 10px; height: 10px;
+  border-color: var(--neon);
+  border-style: solid;
+}
+.card::before { top: -1px; right: 22px; border-width: 2px 2px 0 0; }
+.card::after  { bottom: -1px; left: 22px; border-width: 0 0 2px 2px; }
+
+/* Neon top bar */
+.neon-bar {
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--neon), var(--neon2), transparent);
+  box-shadow: var(--glow);
+  animation: scanBar 3s linear infinite;
+  background-size: 200% 100%;
+}
+@keyframes scanBar {
+  0%   { background-position: -100% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.card-inner { padding: 36px 40px 40px; }
+
+/* ── Header ── */
+.hdr {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 32px;
+  animation: fadeUp 0.5s 0.15s both;
+}
+.logo-block {}
+.sys-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--neon);
+  letter-spacing: 2px; margin-bottom: 6px;
+  opacity: 0.8;
+}
+.logo-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 44px; line-height: 1;
+  letter-spacing: 4px;
+  color: #fff;
+  text-shadow: 0 0 30px rgba(0,255,178,0.3);
+}
+.logo-name span { color: var(--neon); }
+
+/* Status indicator */
+.status {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+}
+.status-dot {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: var(--neon); letter-spacing: 1px;
+}
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.3; } }
+.status-bar {
+  width: 80px; height: 4px;
+  background: rgba(0,255,178,0.1);
+  border-radius: 2px; overflow: hidden;
+}
+.status-bar-fill {
+  height: 100%; width: 65%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+  animation: loadBar 2s ease-in-out infinite alternate;
+}
+@keyframes loadBar { to { width: 85%; } }
+
+/* Divider line */
+.rule {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0 0 28px;
+  position: relative;
+}
+.rule::before {
+  content: 'AUTH_SEQUENCE';
+  position: absolute; top: -10px; left: 0;
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: var(--muted);
+  letter-spacing: 2px;
+  background: var(--panel); padding-right: 10px;
+}
+
+/* ── Alert ── */
+.alert {
+  display: none; align-items: center; gap: 10px;
+  padding: 11px 14px;
+  border-left: 2px solid transparent;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; letter-spacing: 0.5px;
+  margin-bottom: 20px;
+  background: rgba(0,0,0,0.3);
+}
+.alert.error   { border-color: var(--neon2); color: var(--neon2); background: var(--dimR); }
+.alert.success { border-color: var(--neon);  color: var(--neon);  background: var(--dim); }
+.alert.show    { display: flex; }
+.alert svg     { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ── Field ── */
+.field { margin-bottom: 18px; animation: fadeUp 0.5s both; }
+.field:nth-of-type(1) { animation-delay: 0.25s; }
+.field:nth-of-type(2) { animation-delay: 0.32s; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.field label {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--neon); letter-spacing: 2px;
+  margin-bottom: 8px; text-transform: uppercase;
+}
+.field label .lnum { color: var(--muted); }
+
+.input-shell {
+  position: relative;
+  display: flex; align-items: center;
+}
+/* Bracket corners */
+.input-shell::before, .input-shell::after {
+  content: '';
+  position: absolute;
+  width: 8px; height: 8px;
+  transition: border-color 0.2s;
+  z-index: 2; pointer-events: none;
+}
+.input-shell::before { top: -1px; left: -1px; border-top: 1.5px solid var(--neon); border-left: 1.5px solid var(--neon); }
+.input-shell::after  { bottom: -1px; right: -1px; border-bottom: 1.5px solid var(--neon); border-right: 1.5px solid var(--neon); }
+
+.input-shell input {
+  width: 100%; padding: 13px 44px 13px 44px;
+  background: rgba(0,255,178,0.04);
+  border: 1px solid rgba(0,255,178,0.12);
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+  caret-color: var(--neon);
+}
+.input-shell input::placeholder { color: var(--muted); font-size: 12px; }
+.input-shell input:focus {
+  border-color: rgba(0,255,178,0.5);
+  background: rgba(0,255,178,0.07);
+  box-shadow: 0 0 0 1px rgba(0,255,178,0.1), inset 0 0 20px rgba(0,255,178,0.04);
+}
+
+.ico {
+  position: absolute; left: 14px; pointer-events: none;
+  color: var(--muted); display: flex;
+  transition: color 0.2s;
+}
+.ico svg { width: 16px; height: 16px; }
+.input-shell:focus-within .ico { color: var(--neon); }
+
+.eye-btn {
+  position: absolute; right: 12px;
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); display: flex; padding: 4px;
+  transition: color 0.2s;
+}
+.eye-btn:hover { color: var(--neon); }
+.eye-btn svg { width: 15px; height: 15px; }
+
+/* Error state */
+.field.err .input-shell input { border-color: rgba(255,45,120,0.5); background: rgba(255,45,120,0.05); }
+.field.err .input-shell::before { border-color: var(--neon2); }
+.field.err .input-shell::after  { border-color: var(--neon2); }
+.field.err .ico { color: var(--neon2); }
+.field-err { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--neon2); margin-top: 6px; display: none; letter-spacing: 0.5px; }
+.field.err .field-err { display: block; }
+
+/* ── Extras row ── */
+.extras {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 4px 0 24px;
+  animation: fadeUp 0.5s 0.38s both;
+}
+.extras a {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--neon3);
+  text-decoration: none; letter-spacing: 1px;
+  transition: color 0.2s;
+}
+.extras a:hover { color: var(--neon); }
+
+/* Custom checkbox */
+.cb-wrap {
+  display: flex; align-items: center; gap: 9px;
+  cursor: pointer; user-select: none;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--muted); letter-spacing: 1px;
+}
+.cb-wrap input { display: none; }
+.cb-box {
+  width: 16px; height: 16px;
+  border: 1px solid var(--muted);
+  background: transparent;
+  display: grid; place-items: center;
+  transition: border-color 0.2s, background 0.2s;
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
+}
+.cb-box svg { width: 9px; height: 9px; stroke: var(--neon); opacity: 0; transition: opacity 0.15s; }
+.cb-wrap input:checked ~ .cb-box { border-color: var(--neon); background: rgba(0,255,178,0.1); }
+.cb-wrap input:checked ~ .cb-box svg { opacity: 1; }
+
+/* ── Submit ── */
+.btn-wrap {
+  position: relative; margin-bottom: 24px;
+  animation: fadeUp 0.5s 0.43s both;
+}
+.btn-submit {
+  width: 100%; padding: 15px;
+  background: transparent;
+  border: 1px solid var(--neon);
+  color: var(--neon);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px; letter-spacing: 6px;
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: box-shadow 0.2s, background 0.2s;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+.btn-submit .bg-fill {
+  position: absolute; inset: 0;
+  background: var(--neon);
+  transform: translateX(-101%);
+  transition: transform 0.35s cubic-bezier(0.16,1,0.3,1);
+  z-index: 0;
+}
+.btn-submit .lbl { position: relative; z-index: 1; transition: color 0.3s; }
+.btn-submit:hover .bg-fill  { transform: translateX(0); }
+.btn-submit:hover .lbl      { color: var(--bg); }
+.btn-submit:hover            { box-shadow: var(--glow); }
+
+.spinner {
+  display: none; width: 16px; height: 16px;
+  border: 2px solid rgba(0,255,178,0.2);
+  border-top-color: var(--neon); border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  position: relative; z-index: 1;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-submit.loading .lbl    { opacity: 0.5; }
+.btn-submit.loading .spinner{ display: block; }
+
+/* ── Divider ── */
+.div-line {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 20px;
+  animation: fadeUp 0.5s 0.48s both;
+}
+.div-line::before, .div-line::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.div-line span {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: var(--muted); letter-spacing: 2px; white-space: nowrap;
+}
+
+/* ── Social ── */
+.socials {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.5s 0.52s both;
+}
+.soc-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text); font-size: 13px; font-weight: 600;
+  font-family: 'Rajdhani', sans-serif; letter-spacing: 1px;
+  cursor: pointer; text-decoration: none;
+  transition: border-color 0.2s, box-shadow 0.2s, color 0.2s;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.soc-btn:hover { border-color: rgba(0,255,178,0.4); box-shadow: 0 0 16px rgba(0,255,178,0.1); color: var(--neon); }
+.soc-btn svg { width: 16px; height: 16px; }
+
+/* ── Footer ── */
+.card-footer {
+  border-top: 1px solid var(--border);
+  padding: 16px 40px;
+  display: flex; align-items: center; justify-content: space-between;
+  animation: fadeUp 0.5s 0.56s both;
+}
+.footer-link {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--muted); letter-spacing: 1px;
+  text-decoration: none; transition: color 0.2s;
+}
+.footer-link span { color: var(--neon3); }
+.footer-link:hover { color: var(--neon); }
+.sys-id {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: var(--muted); letter-spacing: 1px;
+}
+
+/* Glitch text effect on logo */
+.logo-name {
+  position: relative;
+}
+.logo-name.glitch::before, .logo-name.glitch::after {
+  content: attr(data-text);
+  position: absolute; top: 0; left: 0; right: 0;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 44px; letter-spacing: 4px;
+}
+.logo-name.glitch::before {
+  color: var(--neon2); clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+  animation: glitch1 3s infinite;
+}
+.logo-name.glitch::after {
+  color: var(--neon3); clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+  animation: glitch2 3s infinite;
+}
+@keyframes glitch1 {
+  0%,90%,100% { transform: translate(0); opacity: 0; }
+  92% { transform: translate(-3px, 1px); opacity: 0.7; }
+  94% { transform: translate(3px, -1px); opacity: 0.7; }
+  96% { transform: translate(0); opacity: 0; }
+}
+@keyframes glitch2 {
+  0%,90%,100% { transform: translate(0); opacity: 0; }
+  93% { transform: translate(2px, 2px); opacity: 0.5; }
+  95% { transform: translate(-2px, 0); opacity: 0.5; }
+  97% { transform: translate(0); opacity: 0; }
+}
+
+/* Responsive */
+@media (max-width: 520px) {
+  .card-inner { padding: 28px 24px 28px; }
+  .card-footer { padding: 14px 24px; }
+  .logo-name { font-size: 36px; }
+  .socials { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="page">
+  <div class="card">
+    <div class="neon-bar"></div>
+    <div class="card-inner">
+
+      <!-- Header -->
+      <div class="hdr">
+        <div class="logo-block">
+          <div class="sys-tag">[SYS_v4.2.1] // SECURE_TUNNEL</div>
+          <div class="logo-name glitch" data-text="CIPHER">CIPHER</div>
+        </div>
+        <div class="status">
+          <div class="status-dot"><span class="dot"></span> ONLINE</div>
+          <div class="status-bar"><div class="status-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <hr class="rule"/>
+
+      <!-- Alert -->
+      <div class="alert error" id="alertErr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 20 2 20"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg>
+        <span id="alertMsg">// ACCESS DENIED — invalid credentials</span>
+      </div>
+      <div class="alert success" id="alertOk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>// IDENTITY VERIFIED — initializing session…</span>
+      </div>
+
+      <form id="form" novalidate>
+
+        <!-- Email -->
+        <div class="field" id="fEmail">
+          <label><span class="lnum">01 //</span> IDENTIFIER</label>
+          <div class="input-shell">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="1"/><polyline points="2,4 12,13 22,4"/></svg></span>
+            <input type="email" id="email" placeholder="user@domain.ext" autocomplete="email"/>
+          </div>
+          <div class="field-err">&gt; ERR: invalid address format</div>
+        </div>
+
+        <!-- Password -->
+        <div class="field" id="fPass">
+          <label><span class="lnum">02 //</span> PASSPHRASE</label>
+          <div class="input-shell">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="1"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
+            <input type="password" id="password" placeholder="••••••••••••" autocomplete="current-password"/>
+            <button type="button" class="eye-btn" id="eyeBtn" aria-label="Toggle password">
+              <svg id="eyeIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="field-err">&gt; ERR: passphrase too short (min 6)</div>
+        </div>
+
+        <!-- Extras -->
+        <div class="extras">
+          <label class="cb-wrap">
+            <input type="checkbox" id="keep"/>
+            <span class="cb-box">
+              <svg viewBox="0 0 12 12" fill="none" stroke-width="2"><polyline points="2 6 5 9 10 3"/></svg>
+            </span>
+            PERSIST_SESSION
+          </label>
+          <a href="#" onclick="return false">RESET_KEY →</a>
+        </div>
+
+        <!-- Submit -->
+        <div class="btn-wrap">
+          <button type="submit" class="btn-submit" id="btn">
+            <div class="bg-fill"></div>
+            <div class="spinner" id="spin"></div>
+            <span class="lbl" id="btnLbl">AUTHENTICATE</span>
+          </button>
+        </div>
+
+      </form>
+
+      <!-- Divider -->
+      <div class="div-line"><span>// FEDERATED_AUTH //</span></div>
+
+      <!-- Socials -->
+      <div class="socials">
+        <a class="soc-btn" href="#" onclick="return false">
+          <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          GOOGLE
+        </a>
+        <a class="soc-btn" href="#" onclick="return false">
+          <svg viewBox="0 0 24 24"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047v-2.66c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971h-1.514c-1.491 0-1.956.932-1.956 1.888v2.261h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" fill="#1877F2"/></svg>
+          FACEBOOK
+        </a>
+      </div>
+
+    </div>
+
+    <!-- Card footer -->
+    <div class="card-footer">
+      <a class="footer-link" href="#" onclick="return false">NEW_USER? <span>REGISTER →</span></a>
+      <span class="sys-id">NODE::US-W2-447</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* Password toggle */
+  const passEl = document.getElementById('password');
+  const eyeBtn = document.getElementById('eyeBtn');
+  const eyeIco = document.getElementById('eyeIco');
+  const openEye  = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  const closeEye = `<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+  eyeBtn.addEventListener('click', () => {
+    const show = passEl.type === 'password';
+    passEl.type = show ? 'text' : 'password';
+    eyeIco.innerHTML = show ? closeEye : openEye;
+  });
+
+  /* Validation */
+  const emailEl = document.getElementById('email');
+  const fEmail  = document.getElementById('fEmail');
+  const fPass   = document.getElementById('fPass');
+  const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const isPass  = v => v.length >= 6;
+  const mark = (el, bad) => el.classList.toggle('err', bad);
+
+  emailEl.addEventListener('blur', () => mark(fEmail, !isEmail(emailEl.value)));
+  passEl.addEventListener('blur',  () => mark(fPass,  !isPass(passEl.value)));
+
+  /* Submit */
+  const btn    = document.getElementById('btn');
+  const btnLbl = document.getElementById('btnLbl');
+  const spin   = document.getElementById('spin');
+  const aErr   = document.getElementById('alertErr');
+  const aOk    = document.getElementById('alertOk');
+  const aMsg   = document.getElementById('alertMsg');
+
+  function flash(t) {
+    aErr.classList.remove('show'); aOk.classList.remove('show');
+    if (t === 'e') aErr.classList.add('show');
+    if (t === 's') aOk.classList.add('show');
+  }
+
+  document.getElementById('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const eOk = isEmail(emailEl.value);
+    const pOk = isPass(passEl.value);
+    mark(fEmail, !eOk); mark(fPass, !pOk);
+    if (!eOk || !pOk) { aMsg.textContent = '// ACCESS DENIED — check fields above'; flash('e'); return; }
+
+    btn.classList.add('loading'); btn.disabled = true;
+    btnLbl.textContent = 'VERIFYING'; flash(null);
+
+    /* Simulated terminal-style text */
+    const steps = ['HANDSHAKE…', 'ENCRYPTING…', 'VERIFYING…'];
+    let i = 0;
+    const iv = setInterval(() => { if (++i < steps.length) btnLbl.textContent = steps[i]; }, 600);
+
+    setTimeout(() => {
+      clearInterval(iv);
+      btn.classList.remove('loading'); btn.disabled = false;
+      btnLbl.textContent = 'AUTHENTICATE';
+      flash('s');
+    }, 2400);
+  });
+</script>
+</body>
+</html>

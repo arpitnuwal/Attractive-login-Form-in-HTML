@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GRID/SYS — LOGIN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700;900&family=IBM+Plex+Mono:wght@300;400;500&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --white:  #F2F0EB;
+  --black:  #0E0E0E;
+  --red:    #E8270F;
+  --yellow: #F5C800;
+  --blue:   #1A3FD8;
+  --grey:   #B8B4AC;
+  --lgrey:  #E4E0D8;
+  --dgrey:  #4A4840;
+}
+
+html, body {
+  min-height: 100vh;
+  background: var(--white);
+  font-family: 'Barlow', sans-serif;
+  overflow-x: hidden;
+}
+
+/* ── Strict modular grid overlay ── */
+.grid-overlay {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(14,14,14,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(14,14,14,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ── Page — full bleed grid layout ── */
+.page {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: min-content 1fr;
+}
+
+/* ── Top bar ── */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--black);
+  display: flex; align-items: center;
+  padding: 0 0 0 40px;
+  border-bottom: 3px solid var(--red);
+  height: 56px;
+}
+.topbar-logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px; font-weight: 900;
+  letter-spacing: 4px; color: var(--white);
+  margin-right: 32px; text-transform: uppercase;
+}
+.topbar-logo span { color: var(--red); }
+.topbar-nav {
+  display: flex; gap: 0; flex: 1;
+  border-left: 1px solid rgba(255,255,255,0.1);
+}
+.topbar-nav a {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 400;
+  letter-spacing: 2px; color: rgba(255,255,255,0.35);
+  text-decoration: none; text-transform: uppercase;
+  padding: 0 20px; height: 56px;
+  display: flex; align-items: center;
+  border-right: 1px solid rgba(255,255,255,0.1);
+  transition: color 0.15s, background 0.15s;
+}
+.topbar-nav a:hover { color: var(--white); background: rgba(255,255,255,0.05); }
+.topbar-nav a.active { color: var(--yellow); }
+.topbar-right {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; letter-spacing: 2px; color: rgba(255,255,255,0.25);
+  padding: 0 24px; text-transform: uppercase;
+}
+
+/* ── Left panel — typographic statement ── */
+.left-panel {
+  background: var(--black);
+  padding: 0;
+  display: flex; flex-direction: column;
+  border-right: 3px solid var(--red);
+  position: relative; overflow: hidden;
+  min-height: calc(100vh - 56px);
+}
+
+/* Giant rotated number */
+.big-num {
+  position: absolute;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 400px; font-weight: 900;
+  color: rgba(255,255,255,0.03);
+  line-height: 1; letter-spacing: -20px;
+  top: -60px; left: -20px;
+  user-select: none; pointer-events: none;
+}
+
+/* Color blocks */
+.color-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  height: 80px;
+  border-bottom: 3px solid var(--black);
+}
+.cb-r { background: var(--red); }
+.cb-y { background: var(--yellow); }
+.cb-b { background: var(--blue); }
+
+.left-content {
+  flex: 1; padding: 48px 40px;
+  display: flex; flex-direction: column;
+  justify-content: space-between;
+}
+
+.left-top {}
+.eyebrow-tag {
+  display: inline-flex; align-items: center;
+  background: var(--red);
+  padding: 4px 10px; margin-bottom: 24px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; font-weight: 500;
+  letter-spacing: 3px; color: var(--white);
+  text-transform: uppercase;
+}
+.left-headline {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900; color: var(--white);
+  line-height: 0.88;
+  letter-spacing: -2px;
+  margin-bottom: 32px;
+}
+.left-headline .l1 { font-size: clamp(64px, 7vw, 100px); display: block; }
+.left-headline .l2 {
+  font-size: clamp(64px, 7vw, 100px); display: block;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255,255,255,0.4);
+}
+.left-headline .l3 { font-size: clamp(64px, 7vw, 100px); display: block; color: var(--yellow); }
+
+.left-body {
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px; font-weight: 300;
+  color: rgba(255,255,255,0.45);
+  line-height: 1.7; max-width: 300px;
+  margin-bottom: 32px;
+  border-left: 2px solid var(--red);
+  padding-left: 16px;
+}
+
+/* Stats row */
+.stats-row { display: flex; gap: 0; border-top: 1px solid rgba(255,255,255,0.1); }
+.stat {
+  flex: 1; padding: 18px 0;
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+.stat:last-child { border-right: none; }
+.stat-n {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 28px; font-weight: 700; color: var(--white);
+  line-height: 1; margin-bottom: 2px;
+}
+.stat-l {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; color: rgba(255,255,255,0.3);
+  letter-spacing: 1.5px; text-transform: uppercase;
+}
+
+/* Bottom color strip */
+.left-strip {
+  height: 8px;
+  background: linear-gradient(90deg, var(--red) 33.3%, var(--yellow) 33.3% 66.6%, var(--blue) 66.6%);
+}
+
+/* ── Right panel — form ── */
+.right-panel {
+  background: var(--white);
+  display: flex; flex-direction: column;
+  min-height: calc(100vh - 56px);
+}
+
+/* Form header bar */
+.form-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 48px;
+  border-bottom: 1px solid var(--lgrey);
+  background: var(--white);
+}
+.form-header-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: 4px; color: var(--dgrey);
+  text-transform: uppercase;
+}
+.form-step {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; color: var(--grey);
+  letter-spacing: 2px;
+}
+
+/* Form area */
+.form-area {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center;
+  padding: 48px 48px 40px;
+}
+
+/* Section label */
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; letter-spacing: 3px;
+  color: var(--grey); text-transform: uppercase;
+  margin-bottom: 32px; display: flex; align-items: center; gap: 12px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--lgrey); }
+
+/* ── Alert ── */
+.alert {
+  display: none; align-items: center; gap: 12px;
+  padding: 0; margin-bottom: 24px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; letter-spacing: 0.5px;
+}
+.alert .alert-bar {
+  width: 4px; flex-shrink: 0; align-self: stretch;
+}
+.alert .alert-inner { padding: 12px 0; }
+.alert.error .alert-bar   { background: var(--red); }
+.alert.success .alert-bar { background: var(--blue); }
+.alert.error .alert-inner   { color: var(--red); }
+.alert.success .alert-inner { color: var(--blue); }
+.alert.show { display: flex; }
+
+/* ── Field ── */
+.field { margin-bottom: 0; }
+.field + .field { border-top: 1px solid var(--lgrey); }
+.fields-wrap { border: 1.5px solid var(--black); margin-bottom: 24px; }
+
+.field label {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; font-weight: 500;
+  letter-spacing: 3px; color: var(--grey);
+  text-transform: uppercase;
+}
+.field label .field-num { color: var(--lgrey); }
+
+.input-wrap {
+  position: relative; display: flex; align-items: center;
+  padding: 0 16px 14px;
+}
+.input-wrap .ico {
+  color: var(--grey); display: flex; flex-shrink: 0;
+  margin-right: 10px; transition: color 0.2s;
+}
+.input-wrap .ico svg { width: 15px; height: 15px; }
+.input-wrap input {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--black); font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px; font-weight: 400; letter-spacing: 0.5px;
+  caret-color: var(--red);
+  -webkit-appearance: none;
+}
+.input-wrap input::placeholder { color: var(--lgrey); font-size: 13px; }
+.eye-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--grey); display: flex; padding: 4px;
+  transition: color 0.15s; flex-shrink: 0;
+}
+.eye-btn:hover { color: var(--black); }
+.eye-btn svg { width: 15px; height: 15px; }
+
+/* Focus indicator — red left border */
+.field:focus-within { background: rgba(232,39,15,0.02); }
+.field:focus-within label { color: var(--black); }
+.field:focus-within .ico { color: var(--red); }
+
+/* Error */
+.field.err { background: rgba(232,39,15,0.04); }
+.field.err label { color: var(--red); }
+.field.err .ico { color: var(--red); }
+.field-msg {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; color: var(--red); letter-spacing: 0.5px;
+  padding: 0 16px 10px; display: none;
+}
+.field.err .field-msg { display: block; }
+
+/* Error border on fields-wrap */
+.fields-wrap.has-err { border-color: var(--red); }
+
+/* ── Extras ── */
+.extras {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.cb-wrap {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; user-select: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 1.5px;
+  color: var(--dgrey); text-transform: uppercase;
+}
+.cb-wrap input { display: none; }
+.cb-box {
+  width: 16px; height: 16px;
+  border: 1.5px solid var(--black);
+  display: grid; place-items: center;
+  flex-shrink: 0; transition: background 0.15s;
+}
+.cb-box svg { width: 9px; height: 9px; stroke: var(--white); opacity: 0; transition: opacity 0.15s; }
+.cb-wrap input:checked ~ .cb-box { background: var(--black); }
+.cb-wrap input:checked ~ .cb-box svg { opacity: 1; }
+.forgot-link {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 1.5px;
+  color: var(--grey); text-transform: uppercase;
+  text-decoration: none; transition: color 0.15s;
+  border-bottom: 1px solid transparent;
+}
+.forgot-link:hover { color: var(--black); border-bottom-color: var(--black); }
+
+/* ── Submit ── */
+.btn-submit {
+  width: 100%; padding: 0;
+  background: var(--black); border: none;
+  color: var(--white);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px; font-weight: 700;
+  letter-spacing: 6px; text-transform: uppercase;
+  cursor: pointer; display: flex; align-items: stretch;
+  transition: background 0.2s;
+  margin-bottom: 24px;
+  height: 58px;
+  position: relative; overflow: hidden;
+}
+
+/* Red accent block on right */
+.btn-submit .btn-main {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  gap: 12px; padding: 0 24px;
+  position: relative; z-index: 1;
+  transition: background 0.25s;
+}
+.btn-submit .btn-accent {
+  width: 58px; background: var(--red);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 20px;
+  transition: background 0.2s, width 0.3s;
+}
+.btn-submit:hover .btn-main   { background: #222; }
+.btn-submit:hover .btn-accent { width: 80px; }
+.btn-submit:active .btn-accent { background: #a01a06; }
+
+.spinner {
+  display: none; width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: var(--white); border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-submit.loading .btn-text { opacity: 0.6; }
+.btn-submit.loading .spinner  { display: block; }
+
+/* ── Social ── */
+.social-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; letter-spacing: 3px;
+  color: var(--grey); text-transform: uppercase;
+  margin-bottom: 14px; display: flex; align-items: center; gap: 12px;
+}
+.social-label::after { content: ''; flex: 1; height: 1px; background: var(--lgrey); }
+
+.socials { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1.5px solid var(--black); margin-bottom: 28px; }
+.soc-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 14px;
+  background: transparent; border: none;
+  color: var(--black);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; letter-spacing: 1.5px; font-weight: 400;
+  text-transform: uppercase; text-decoration: none; cursor: pointer;
+  transition: background 0.15s;
+  border-right: 1.5px solid var(--black);
+}
+.soc-btn:last-child { border-right: none; }
+.soc-btn:hover { background: var(--lgrey); }
+.soc-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* ── Footer ── */
+.form-foot {
+  border-top: 1px solid var(--lgrey);
+  padding: 16px 48px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.form-foot p {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 1.5px;
+  color: var(--grey); text-transform: uppercase;
+}
+.form-foot a {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; letter-spacing: 1.5px;
+  color: var(--black); text-transform: uppercase;
+  text-decoration: none; font-weight: 500;
+  display: flex; align-items: center; gap: 6px;
+  transition: gap 0.2s;
+}
+.form-foot a:hover { gap: 10px; }
+.form-foot a span { color: var(--red); }
+
+/* ── Animations ── */
+.left-panel { animation: slideL 0.7s cubic-bezier(0.16,1,0.3,1) both; }
+.right-panel { animation: slideR 0.7s 0.05s cubic-bezier(0.16,1,0.3,1) both; }
+@keyframes slideL { from { opacity:0; transform: translateX(-24px); } to { opacity:1; transform: none; } }
+@keyframes slideR { from { opacity:0; transform: translateX(24px);  } to { opacity:1; transform: none; } }
+
+.form-area > * { animation: fadeUp 0.4s both; }
+.section-label { animation-delay: 0.15s; }
+.alert         { animation-delay: 0.17s; }
+.fields-wrap   { animation-delay: 0.2s; }
+.extras        { animation-delay: 0.27s; }
+.btn-submit    { animation-delay: 0.32s; }
+.social-label  { animation-delay: 0.36s; }
+.socials       { animation-delay: 0.4s; }
+@keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .page { grid-template-columns: 1fr; }
+  .topbar-nav { display: none; }
+  .left-panel { min-height: auto; }
+  .left-headline .l1,
+  .left-headline .l2,
+  .left-headline .l3 { font-size: 52px; }
+  .form-area { padding: 32px 28px; }
+  .form-header, .form-foot { padding: 16px 28px; }
+  .socials { grid-template-columns: 1fr; }
+  .soc-btn { border-right: none; border-bottom: 1.5px solid var(--black); }
+  .soc-btn:last-child { border-bottom: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="grid-overlay"></div>
+
+<div class="page">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-logo">GRID<span>/</span>SYS</div>
+    <nav class="topbar-nav">
+      <a href="#" onclick="return false" class="active">Login</a>
+      <a href="#" onclick="return false">Register</a>
+      <a href="#" onclick="return false">Docs</a>
+      <a href="#" onclick="return false">Status</a>
+    </nav>
+    <div class="topbar-right">v3.0.1 · Build #4821</div>
+  </div>
+
+  <!-- Left panel -->
+  <div class="left-panel">
+    <div class="big-num">01</div>
+
+    <div class="color-block">
+      <div class="cb-r"></div>
+      <div class="cb-y"></div>
+      <div class="cb-b"></div>
+    </div>
+
+    <div class="left-content">
+      <div class="left-top">
+        <div class="eyebrow-tag">System Access</div>
+        <div class="left-headline">
+          <span class="l1">SIGN</span>
+          <span class="l2">INTO</span>
+          <span class="l3">YOUR</span>
+          <span class="l1">ACCOUNT</span>
+        </div>
+        <p class="left-body">
+          A design system built on strict typographic rules, modular grids, and primary colour theory. Form follows function.
+        </p>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-n">99.9<span style="color:var(--red);font-size:16px">%</span></div>
+          <div class="stat-l">Uptime</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n">256<span style="color:var(--yellow);font-size:16px">K</span></div>
+          <div class="stat-l">Users</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n">3<span style="color:var(--blue);font-size:16px">ms</span></div>
+          <div class="stat-l">Latency</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="left-strip"></div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="right-panel">
+
+    <!-- Form header -->
+    <div class="form-header">
+      <div class="form-header-title">Authentication</div>
+      <div class="form-step">Step 01 / 01</div>
+    </div>
+
+    <!-- Form area -->
+    <div class="form-area">
+
+      <div class="section-label">Credentials</div>
+
+      <!-- Alert -->
+      <div class="alert error" id="aErr">
+        <div class="alert-bar"></div>
+        <div class="alert-inner" id="aMsg">ERR_AUTH: Invalid email or password</div>
+      </div>
+      <div class="alert success" id="aOk">
+        <div class="alert-bar"></div>
+        <div class="alert-inner">AUTH_OK: Redirecting to dashboard…</div>
+      </div>
+
+      <form id="form" novalidate>
+
+        <!-- Fields grouped in a bordered box -->
+        <div class="fields-wrap" id="fieldsWrap">
+
+          <!-- Email -->
+          <div class="field" id="fEmail">
+            <label>
+              <span>Email Address</span>
+              <span class="field-num">F-01</span>
+            </label>
+            <div class="input-wrap">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="1"/><polyline points="2,5 12,13 22,5"/></svg></span>
+              <input type="email" id="email" placeholder="user@domain.com" autocomplete="email"/>
+            </div>
+            <div class="field-msg">× Invalid email format</div>
+          </div>
+
+          <!-- Password -->
+          <div class="field" id="fPass">
+            <label>
+              <span>Password</span>
+              <span class="field-num">F-02</span>
+            </label>
+            <div class="input-wrap">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="1"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
+              <input type="password" id="password" placeholder="••••••••••" autocomplete="current-password"/>
+              <button type="button" class="eye-btn" id="eyeBtn">
+                <svg id="eyeIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="field-msg">× Minimum 6 characters required</div>
+          </div>
+
+        </div>
+
+        <!-- Extras -->
+        <div class="extras">
+          <label class="cb-wrap">
+            <input type="checkbox" id="keep"/>
+            <span class="cb-box"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><polyline points="2 6 5 9 10 3"/></svg></span>
+            Keep session
+          </label>
+          <a href="#" class="forgot-link" onclick="return false">Reset password</a>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn-submit" id="btn">
+          <div class="btn-main">
+            <div class="spinner" id="spin"></div>
+            <span class="btn-text" id="btnTxt">Authenticate</span>
+          </div>
+          <div class="btn-accent" id="btnArrow">→</div>
+        </button>
+
+      </form>
+
+      <!-- Social -->
+      <div class="social-label">Or via provider</div>
+      <div class="socials">
+        <a class="soc-btn" href="#" onclick="return false">
+          <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Google
+        </a>
+        <a class="soc-btn" href="#" onclick="return false">
+          <svg viewBox="0 0 24 24"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047v-2.66c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971h-1.514c-1.491 0-1.956.932-1.956 1.888v2.261h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" fill="#1877F2"/></svg>
+          Facebook
+        </a>
+      </div>
+
+    </div>
+
+    <!-- Form footer -->
+    <div class="form-foot">
+      <p>No account yet?</p>
+      <a href="#" onclick="return false">Register <span>→</span></a>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  /* Password toggle */
+  const passEl  = document.getElementById('password');
+  const eyeBtn  = document.getElementById('eyeBtn');
+  const eyeIco  = document.getElementById('eyeIco');
+  const openEye = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  const shutEye = `<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+  eyeBtn.addEventListener('click', () => {
+    const show = passEl.type === 'password';
+    passEl.type = show ? 'text' : 'password';
+    eyeIco.innerHTML = show ? shutEye : openEye;
+  });
+
+  /* Validation */
+  const emailEl  = document.getElementById('email');
+  const fEmail   = document.getElementById('fEmail');
+  const fPass    = document.getElementById('fPass');
+  const fWrap    = document.getElementById('fieldsWrap');
+  const isEmail  = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const isPass   = v => v.length >= 6;
+  const mark = (el, bad) => el.classList.toggle('err', bad);
+
+  function checkWrap() {
+    fWrap.classList.toggle('has-err', fEmail.classList.contains('err') || fPass.classList.contains('err'));
+  }
+
+  emailEl.addEventListener('blur', () => { mark(fEmail, !isEmail(emailEl.value)); checkWrap(); });
+  passEl.addEventListener('blur',  () => { mark(fPass,  !isPass(passEl.value));  checkWrap(); });
+
+  /* Submit */
+  const btn     = document.getElementById('btn');
+  const btnTxt  = document.getElementById('btnTxt');
+  const btnArr  = document.getElementById('btnArrow');
+  const spin    = document.getElementById('spin');
+  const aErr    = document.getElementById('aErr');
+  const aOk     = document.getElementById('aOk');
+  const aMsg    = document.getElementById('aMsg');
+
+  function flash(t) {
+    aErr.classList.remove('show'); aOk.classList.remove('show');
+    if (t === 'e') aErr.classList.add('show');
+    if (t === 's') aOk.classList.add('show');
+  }
+
+  document.getElementById('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const eOk = isEmail(emailEl.value), pOk = isPass(passEl.value);
+    mark(fEmail, !eOk); mark(fPass, !pOk); checkWrap();
+    if (!eOk || !pOk) { aMsg.textContent = 'ERR_VALIDATION: Check fields above'; flash('e'); return; }
+
+    btn.classList.add('loading'); btn.disabled = true;
+    btnTxt.textContent = 'Verifying'; btnArr.textContent = '…'; flash(null);
+
+    setTimeout(() => {
+      btn.classList.remove('loading'); btn.disabled = false;
+      btnTxt.textContent = 'Authenticate'; btnArr.textContent = '→';
+      flash('s');
+    }, 2200);
+  });
+</script>
+</body>
+</html>
